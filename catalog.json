@@ -1,0 +1,92 @@
+[
+  {
+    "id": "clay-1",
+    "name": "clay-1",
+    "description": "Clay item 1 from the MATŌ collection.",
+    "image": "images/clay-1.jpg",
+    "priceSats": null,
+    "receivingAddress": null,
+    "status": "available-for-inquiry"
+  },
+  {
+    "id": "clay-2",
+    "name": "clay-2",
+    "description": "Clay item 2 from the MATŌ collection.",
+    "image": "images/clay-2.jpg",
+    "priceSats": null,
+    "receivingAddress": null,
+    "status": "available-for-inquiry"
+  },
+  {
+    "id": "clay-3",
+    "name": "clay-3",
+    "description": "Clay item 3 from the MATŌ collection.",
+    "image": "images/clay-3.jpg",
+    "priceSats": null,
+    "receivingAddress": null,
+    "status": "available-for-inquiry"
+  },
+  {
+    "id": "clay-4",
+    "name": "clay-4",
+    "description": "Clay item 4 from the MATŌ collection.",
+    "image": "images/clay-4.jpg",
+    "priceSats": null,
+    "receivingAddress": null,
+    "status": "available-for-inquiry"
+  },
+  {
+    "id": "clay-5",
+    "name": "clay-5",
+    "description": "Clay item 5 from the MATŌ collection.",
+    "image": "images/clay-5.jpg",
+    "priceSats": null,
+    "receivingAddress": null,
+    "status": "available-for-inquiry"
+  },
+  {
+    "id": "clay-6",
+    "name": "clay-6",
+    "description": "Clay item 6 from the MATŌ collection.",
+    "image": "images/clay-6.jpg",
+    "priceSats": null,
+    "receivingAddress": null,
+    "status": "available-for-inquiry"
+  },
+  {
+    "id": "clay-7",
+    "name": "clay-7",
+    "description": "Clay item 7 from the MATŌ collection.",
+    "image": "images/clay-7.jpg",
+    "priceSats": null,
+    "receivingAddress": null,
+    "status": "available-for-inquiry"
+  },
+  {
+    "id": "clay-8",
+    "name": "clay-8",
+    "description": "Clay item 8 from the MATŌ collection.",
+    "image": "images/clay-8.jpg",
+    "priceSats": null,
+    "receivingAddress": null,
+    "status": "available-for-inquiry"
+  },
+  {
+    "id": "clay-9",
+    "name": "clay-9",
+    "description": "Clay item 9 from the MATŌ collection.",
+    "image": "images/clay-9.jpg",
+    "priceSats": null,
+    "receivingAddress": null,
+    "status": "available-for-inquiry"
+  },
+  {
+    "id": "clay-10",
+    "name": "clay-10",
+    "description": "Clay item 10 from the MATŌ collection.",
+    "image": "images/clay-10.jpg",
+    "priceSats": null,
+    "receivingAddress": null,
+    "status": "available-for-inquiry"
+  }
+]
