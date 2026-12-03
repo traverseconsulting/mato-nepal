@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createECDH} from 'node:crypto';
+import {selectWinner,registrationPayload,clickPayload,roundAt} from './protocol.mjs';
+const key=n=>{const e=createECDH('secp256k1');e.setPrivateKey(Buffer.from(n.toString(16).padStart(64,'0'),'hex'));return e.getPublicKey('hex','compressed')};
+const a={round:1,height:10,publicKey:key(1)},b={round:1,height:10,publicKey:key(2)};
+const args={round:1,cutoffHeight:10,seedHeight:11,blockHash:'ab'.repeat(32)};
+test('selection is deterministic and independent of registry order',()=>assert.deepEqual(selectWinner({...args,registrations:[a,b]}),selectWinner({...args,registrations:[b,a,a]})));
+test('late registrations excluded',()=>assert.equal(selectWinner({...args,registrations:[a,{...b,height:11}]}).publicKey,a.publicKey));
+test('empty registry',()=>assert.equal(selectWinner({...args,registrations:[]}),null));
+test('payload and epoch',()=>{assert.equal(JSON.parse(registrationPayload(1,a.publicKey)).publicKey,a.publicKey);assert.equal(clickPayload('View item').toString(),'View item');assert.equal(roundAt(600000),1)});
