@@ -5,8 +5,9 @@
     "description": "Traditional clay steamer for preparing momos, dumplings, vegetables, and fish.",
     "image": "images/clay-1.jpg",
     "priceSats": "500000000",
-    "receivingAddress": null,
-    "status": "available-for-inquiry"
+    "receivingAddress": "18xv1RKdzHFsxNuRJ4qiSkXC2E1RY8hGGG",
+    "status": "available",
+    "publicKey": "024910d964e0fb08bf35beab630b7f82e6b3bf7dcf7552941044819e41d2974a5a"
   },
   {
     "id": "clay-2",
@@ -14,8 +15,9 @@
     "description": "Japanese-style clay pot for soups, hotpots, stews, and slow cooking.",
     "image": "images/clay-2.jpg",
     "priceSats": "500000000",
-    "receivingAddress": null,
-    "status": "available-for-inquiry"
+    "receivingAddress": "1GFBnVwy1i53VAq5zmFToKpJYWaAkJMTAb",
+    "status": "available",
+    "publicKey": "020b8c5de67977791d523d03d40850128593f1d6cff037da0755d70914574066f8"
   },
   {
     "id": "clay-3",
@@ -23,8 +25,9 @@
     "description": "Lidded clay pot designed for biryani, pulao, and traditional dum cooking. Helps retain moisture.",
     "image": "images/clay-3.jpg",
     "priceSats": "500000000",
-    "receivingAddress": null,
-    "status": "available-for-inquiry"
+    "receivingAddress": "1P9bDFAem8UBteEtBHfuNLMYCMgMWMqhKL",
+    "status": "available",
+    "publicKey": "026aea942805afa6462aa191eebd1f689bf486020db087e44bf5db6379d4613b2e"
   },
   {
     "id": "clay-4",
@@ -32,8 +35,9 @@
     "description": "Traditional black clay pot suitable for rice, lentils, and slow-cooked dishes.",
     "image": "images/clay-4.jpg",
     "priceSats": "500000000",
-    "receivingAddress": null,
-    "status": "available-for-inquiry"
+    "receivingAddress": "1P2yEMmXey1KDbKVM43fC4wTQpDst7WSEJ",
+    "status": "available",
+    "publicKey": "0380fc2b5435c8ab9347e1842e0ad07b012c4f6e753efc9d9965ccd78c5244427f"
   },
   {
     "id": "clay-5",
@@ -41,8 +45,9 @@
     "description": "Versatile clay casserole for soups, curries, baked dishes, and slow cooking.",
     "image": "images/clay-5.jpg",
     "priceSats": "500000000",
-    "receivingAddress": null,
-    "status": "available-for-inquiry"
+    "receivingAddress": "1KbzbVLKEeS4TRW9ysyXjZcijbto2NRyTa",
+    "status": "available",
+    "publicKey": "020e933ec1c20b15f4f2837db7ea0533791a1131bc97bf0bc2dabdb7dae0cf0636"
   },
   {
     "id": "clay-6",
@@ -50,8 +55,9 @@
     "description": "Traditional clay pot for slow-cooking rice, lentils, meat, vegetables, and stews. Enhances natural flavor and aroma.",
     "image": "images/clay-6.jpg",
     "priceSats": "500000000",
-    "receivingAddress": null,
-    "status": "available-for-inquiry"
+    "receivingAddress": "1DdE8eZCUZGAJzuFERRwF511W5yinDHZgS",
+    "status": "available",
+    "publicKey": "0279427b8423fea15aa2fee685f7e590ea78a6cb6cf635e926aca01a77060a6bda"
   },
   {
     "id": "clay-7",
@@ -59,8 +65,9 @@
     "description": "Traditional everyday cooking pot for preparing rice, lentils, vegetables, and family meals.",
     "image": "images/clay-7.jpg",
     "priceSats": "500000000",
-    "receivingAddress": null,
-    "status": "available-for-inquiry"
+    "receivingAddress": "1FCCAvR1ByJVBrm8kmnQgeRrpw5yTHH1x3",
+    "status": "available",
+    "publicKey": "0211db7831e216e861bb95a5ecab9ea30e4af97aa2ce7252b8951b423d299bc47b"
   },
   {
     "id": "clay-8",
@@ -68,8 +75,9 @@
     "description": "Multipurpose cooking pot suitable for frying, sautéing, and preparing curries. Retains warmth for longer.",
     "image": "images/clay-8.jpg",
     "priceSats": "500000000",
-    "receivingAddress": null,
-    "status": "available-for-inquiry"
+    "receivingAddress": "19BBjgPyBtAnTaYnwzgLytmKa2M3Ni5wUi",
+    "status": "available",
+    "publicKey": "02a5e761729ce7289e7d199678ddd4be01be556fd34cc5a291ee18778db195b6ad"
   },
   {
     "id": "clay-9",
@@ -77,8 +85,9 @@
     "description": "Clay cooking vessel with a conical lid designed to retain steam when cooking meat, vegetables, and stews.",
     "image": "images/clay-9.jpg",
     "priceSats": "500000000",
-    "receivingAddress": null,
-    "status": "available-for-inquiry"
+    "receivingAddress": "13zWkemNHAVuKegkDSCfAmeK8uSRABKihK",
+    "status": "available",
+    "publicKey": "0389f42a68da378d3669c0f13d8822b9d7cc959d407e9e6fab3d9691d72f5e99d6"
   },
   {
     "id": "clay-10",
@@ -86,7 +95,8 @@
     "description": "Flat clay cooking plate for roti, chapati, dosa, roasting, and light grilling.",
     "image": "images/clay-10.jpg",
     "priceSats": "500000000",
-    "receivingAddress": null,
-    "status": "available-for-inquiry"
+    "receivingAddress": "1QFK4578aPFRqSduG57wfq8vPz6rWYpnWq",
+    "status": "available",
+    "publicKey": "031b456780823aa7a4fedd0abe0e7a5020b8e358a9fe5522f4cc7ed03b676e0327"
   }
 ]
