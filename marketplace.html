@@ -70,4 +70,31 @@ $('cartBtn').onclick=()=>{cartRender();open('cartSheet')};
 $('checkoutForm').onsubmit=async e=>{e.preventDefault();if(!cart.size)return;const btn=$('checkoutBtn');btn.disabled=true;const host=$('paymentLines');host.replaceChildren();$('paymentPanel').hidden=false;receipt=null;try{await loadCrypto();const items=[...cart.values()];for(const l of items){const pub=l.publicKey;const dest=l.receivingAddress||l.address;if(!pub||! /^(02|03)[0-9a-f]{64}$/i.test(pub)||!dest||address(Uint8Array.from(pub.match(/../g),h=>parseInt(h,16)))!==dest)throw Error('Seller wallet not configured for '+l.name)}const total=items.reduce((n,l)=>n+BigInt(l.priceSats),0n);receipt={orderId:crypto.randomUUID(),createdAt:new Date().toISOString(),status:'payment-unverified',currency:'BSV',customer:{name:$('customerName').value,address:$('customerAddress').value,email:$('customerEmail').value},totalSats:total.toString(),items:items.map(l=>({id:l.id,name:l.name,priceSats:l.priceSats,address:l.receivingAddress||l.address}))};for(const l of receipt.items){const section=document.createElement('section');const p=document.createElement('p');p.textContent=l.name+' · ₿'+bsv(l.priceSats);const uri='bitcoin:'+l.address+'?amount='+bsv(l.priceSats);const code=document.createElement('p');code.style.overflowWrap='anywhere';code.textContent=uri;const qr=document.createElement('div');section.append(p,qr,code);host.append(section);try{await qrLib();new QRCode(qr,{text:uri,width:200,height:200})}catch{qr.textContent='QR unavailable; use payment URI'}}}catch(err){host.textContent=err.message}finally{$('receiptBtn').disabled=!receipt;btn.disabled=false}};
 $('receiptBtn').onclick=()=>{if(!receipt)return;const url=URL.createObjectURL(new Blob([JSON.stringify(receipt,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='mato-order-'+receipt.orderId+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 (async()=>{try{const response=await fetch('./catalog.json',{cache:'no-store'});if(!response.ok)throw Error('Catalog unavailable ('+response.status+')');const data=await response.json();if(!Array.isArray(data))throw Error('Unexpected catalog format');catalog=data.filter(l=>/^images\/clay-\d+\.jpg$/.test(l.image)).map(l=>({...l,id:l.image.split('/').pop().replace(/\.jpg$/,'')}));}catch(err){console.error('Unable to load shared catalog',err);$('empty').textContent='Unable to load the shared item catalog: '+err.message}try{db=await openDB();listings=await all()}catch(err){console.error('Browser storage unavailable:',err)}render()})();
+
+ // Local click journal: scripts only, never represent these as funded transactions.
+ const clickJournal=[];
+ let clickQueue=Promise.resolve();
+ const journalButton=document.createElement('button');
+ journalButton.type='button';journalButton.className='topbtn';journalButton.textContent='Export click events';
+ journalButton.style.cssText='position:fixed;bottom:12px;left:12px;z-index:6;background:var(--paper)';
+ document.body.append(journalButton);
+ const journalStatus=document.createElement('p');journalStatus.className='note';journalStatus.textContent='Click events: local drafts only · no network payment';document.querySelector('main').append(journalStatus);
+ document.addEventListener('click',e=>{
+   const button=e.target.closest('button');
+   if(!button||button===journalButton||button.id==='ownerSecret'||button.disabled)return;
+   // Only public action labels; never record secrets or arbitrary form values.
+   const label=button.getAttribute('aria-label')||button.textContent.trim();
+   if(!label||label.length>100||/private key|recovery key/i.test(label))return;
+   const id=crypto.randomUUID(),createdAt=new Date().toISOString();
+   clickQueue=clickQueue.then(async()=>{
+     const {secp256k1}=await import('https://esm.sh/@noble/curves@1.9.7/secp256k1');
+     const priv=secp256k1.utils.randomPrivateKey();
+     try{
+       const bytes=enc.encode(label);
+       clickJournal.push({version:1,id,createdAt,label,publicKey:hex(secp256k1.getPublicKey(priv,true)),scriptHex:hex(concat(Uint8Array.of(0,106),pushPrefix(bytes.length),bytes)),status:'local-script-draft',txid:null,feePaidSats:0});
+       journalStatus.textContent='Click events: '+clickJournal.length+' local drafts · no network payment';
+     }finally{priv.fill(0)}
+   }).catch(()=>{journalStatus.textContent='Click event preparation failed · no network payment'});
+ },true);
+ journalButton.onclick=async()=>{await clickQueue;const url=URL.createObjectURL(new Blob([JSON.stringify(clickJournal,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='mato-click-events.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 </script></body></html>
