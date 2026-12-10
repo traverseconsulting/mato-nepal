@@ -71,30 +71,39 @@ $('checkoutForm').onsubmit=async e=>{e.preventDefault();if(!cart.size)return;con
 $('receiptBtn').onclick=()=>{if(!receipt)return;const url=URL.createObjectURL(new Blob([JSON.stringify(receipt,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='mato-order-'+receipt.orderId+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 (async()=>{try{const response=await fetch('./catalog.json',{cache:'no-store'});if(!response.ok)throw Error('Catalog unavailable ('+response.status+')');const data=await response.json();if(!Array.isArray(data))throw Error('Unexpected catalog format');catalog=data.filter(l=>/^images\/clay-\d+\.jpg$/.test(l.image)).map(l=>({...l,id:l.image.split('/').pop().replace(/\.jpg$/,'')}));}catch(err){console.error('Unable to load shared catalog',err);$('empty').textContent='Unable to load the shared item catalog: '+err.message}try{db=await openDB();listings=await all()}catch(err){console.error('Browser storage unavailable:',err)}render()})();
 
- // Local click journal: scripts only, never represent these as funded transactions.
- const clickJournal=[];
+
+ // Unfunded transaction templates. Secrets remain in this tab only.
+ const clickJournal=[],clickSecrets=new Map();
  let clickQueue=Promise.resolve();
- const journalButton=document.createElement('button');
- journalButton.type='button';journalButton.className='topbtn';journalButton.textContent='Export click events';
- journalButton.style.cssText='position:fixed;bottom:12px;left:12px;z-index:6;background:var(--paper)';
- document.body.append(journalButton);
- const journalStatus=document.createElement('p');journalStatus.className='note';journalStatus.textContent='Click events: local drafts only · no network payment';document.querySelector('main').append(journalStatus);
+ const panel=document.createElement('details');
+ panel.id='clickLedger';
+ panel.style.cssText='position:fixed;bottom:12px;right:12px;z-index:30;width:min(440px,calc(100% - 24px));background:var(--paper);border:1px solid var(--line);padding:12px 16px;max-height:65vh;overflow:auto';
+ const summary=document.createElement('summary');summary.style.cssText='cursor:pointer;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)';summary.textContent='Bitcoin · 0 events';
+ const note=document.createElement('p');note.className='note';note.textContent='Unfunded testnet templates. Keys remain in this tab; closing or refreshing loses them. Do not send funds.';
+ const entries=document.createElement('div');
+ const exportButton=document.createElement('button');exportButton.type='button';exportButton.className='topbtn';exportButton.textContent='Export templates';
+ panel.append(summary,note,entries,exportButton);document.body.append(panel);
+ function le32(n){const a=new Uint8Array(4);new DataView(a.buffer).setUint32(0,n,true);return a}
+ function le64(n){const a=new Uint8Array(8);new DataView(a.buffer).setBigUint64(0,BigInt(n),true);return a}
+ function vi(n){if(n<253)return Uint8Array.of(n);if(n<=65535)return Uint8Array.of(253,n&255,n>>>8);return concat(Uint8Array.of(254),le32(n))}
+ function output(n,script){return concat(le64(n),vi(script.length),script)}
+ function copyControl(label,value){const b=document.createElement('button');b.type='button';b.className='topbtn';b.style.cssText='padding:6px 9px;margin:4px 5px 4px 0;font-size:10px';b.textContent=label;b.onclick=async()=>{try{await navigator.clipboard.writeText(value());b.textContent='Copied';setTimeout(()=>b.textContent=label,1200)}catch{b.textContent='Copy unavailable'}};return b}
+ function showDraft(d){const row=document.createElement('details');row.style.cssText='border-top:1px solid var(--line);padding:10px 0';const title=document.createElement('summary');title.style.cssText='cursor:pointer;font:15px Georgia,serif';title.textContent=d.label+' · '+d.txid.slice(0,10)+'…';row.append(title);
+ for(const [k,v] of [['Template TXID',d.txid],['Public key',d.publicKey],['Testnet address',d.address],['Proposed output','5 BSV · vout 0'],['OP_RETURN',d.label]]){const p=document.createElement('p');p.className='note';p.style.overflowWrap='anywhere';p.textContent=k+': '+v;row.append(p)}
+ row.append(copyControl('Copy TXID',()=>d.txid),copyControl('Copy private key',()=>clickSecrets.get(d.id)),copyControl('Copy raw template',()=>d.rawHex));entries.prepend(row);summary.textContent='Bitcoin · '+clickJournal.length+' events'}
  document.addEventListener('click',e=>{
-   const button=e.target.closest('button');
-   if(!button||button===journalButton||button.id==='ownerSecret'||button.disabled)return;
-   // Only public action labels; never record secrets or arbitrary form values.
-   const label=button.getAttribute('aria-label')||button.textContent.trim();
-   if(!label||label.length>100||/private key|recovery key/i.test(label))return;
-   const id=crypto.randomUUID(),createdAt=new Date().toISOString();
-   clickQueue=clickQueue.then(async()=>{
-     const {secp256k1}=await import('https://esm.sh/@noble/curves@1.9.7/secp256k1');
-     const priv=secp256k1.utils.randomPrivateKey();
-     try{
-       const bytes=enc.encode(label);
-       clickJournal.push({version:1,id,createdAt,label,publicKey:hex(secp256k1.getPublicKey(priv,true)),scriptHex:hex(concat(Uint8Array.of(0,106),pushPrefix(bytes.length),bytes)),status:'local-script-draft',txid:null,feePaidSats:0});
-       journalStatus.textContent='Click events: '+clickJournal.length+' local drafts · no network payment';
-     }finally{priv.fill(0)}
-   }).catch(()=>{journalStatus.textContent='Click event preparation failed · no network payment'});
+ const b=e.target.closest('button,a[href]');if(!b||panel.contains(b)||b.disabled||b.id==='ownerSecret'||b.id==='ownerPub')return;
+ const label=b.getAttribute('aria-label')||b.textContent.trim();if(!label||label.length>100||/private key|recovery key/i.test(label))return;
+ const id=crypto.randomUUID(),createdAt=new Date().toISOString();
+ clickQueue=clickQueue.then(async()=>{await loadCrypto();const {secp256k1}=await import('https://esm.sh/@noble/curves@1.9.7/secp256k1');const priv=secp256k1.utils.randomPrivateKey();try{
+ const pub=secp256k1.getPublicKey(priv,true),h=ripemd160(sha256(pub)),payload=concat(Uint8Array.of(111),h),addr=b58(concat(payload,sha256(sha256(payload)).slice(0,4)));
+ const lock=concat(Uint8Array.of(118,169,20),h,Uint8Array.of(136,172)),bytes=enc.encode(label),data=concat(Uint8Array.of(0,106),pushPrefix(bytes.length),bytes);
+ // Deliberately nonexistent placeholder input, empty unlocking script; not broadcastable.
+ const raw=concat(le32(1),vi(1),new Uint8Array(32),le32(0),vi(0),le32(0xffffffff),vi(2),output(500000000,lock),output(0,data),le32(0));
+ const txid=hex(sha256(sha256(raw)).slice().reverse());
+ const d={version:1,id,createdAt,label,publicKey:hex(pub),address:addr,network:'testnet',txid,rawHex:hex(raw),scriptHex:hex(data),output:{vout:0,satoshis:500000000,lockingScript:hex(lock)},status:'unfunded-unsigned-template',feePaidSats:0};
+ clickSecrets.set(id,hex(priv));clickJournal.push(d);showDraft(d);
+ }finally{priv.fill(0)}}).catch(()=>{note.textContent='Template preparation failed. No funds moved.'});
  },true);
- journalButton.onclick=async()=>{await clickQueue;const url=URL.createObjectURL(new Blob([JSON.stringify(clickJournal,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='mato-click-events.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+ exportButton.onclick=async()=>{await clickQueue;const url=URL.createObjectURL(new Blob([JSON.stringify(clickJournal,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='mato-click-templates.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 </script></body></html>
