@@ -13,7 +13,7 @@ MATŌ is an experimental peer-to-peer marketplace designed around Bitcoin SV (BS
 - **Sell an item:** Enter 1–10 photographs (up to 8 MiB each), an item name (100 characters), description (1,200 characters), and price (up to eight decimal places).
 - **Live publication metadata:** Each field displays its byte count, estimated miner fee, zero-satoshi data output and script hash alongside the input.
 - **Publish:** Prepare a pending listing, encrypted receipt and funding QR code.
-- **Purchase:** Open an existing listing and request a payment QR after entering buyer name and shipping address. The current code does not transmit or persist these shipping details.
+- **Purchase:** Open an existing listing and request a payment QR after entering buyer name and shipping address. The current code prepares encrypted customer-field templates and exports them locally; no payment QR or broadcast is enabled.
 
 ## 2. Architecture
 
@@ -203,7 +203,7 @@ This is the latest economic architecture and supersedes the earlier six-event, p
 
 ### Economic cycle and fee allocation
 
-Each logical event creates a fresh independent secp256k1 key and a transaction. The combined fee budget for successive events is 128, 64, 32, 16, 8, 4, 2, 1 sats. At event eight the application closes the cycle; event nine starts at 128 sats regardless of block timing. Checkout initiates settlement; commercial fulfillment may span multiple cycles. Exact mapping of eight checkout events is not yet specified. The full principal is forwarded with separately funded fees.
+Each logical event creates a fresh independent secp256k1 key and a transaction. The combined fee budget for successive events is 128, 64, 32, 16, 8, 4, 2, 1 sats. At event eight the application closes the cycle; event nine starts at 128 sats regardless of block timing. Checkout initiates settlement; commercial fulfillment may span multiple cycles. The prototype maps eight events to View item, Add to cart, Name, Address, Email, Review order, Confirm order and Checkout. The full principal is forwarded with separately funded fees.
 
 | Event | Combined sats | Miner allocation | Overlay allocation |
 |---|---:|---:|---:|
@@ -263,7 +263,7 @@ Official architecture references (accessed 2026-12-10):
 
 ### Implementation boundary
 
-The marketplace still prepares six unsigned local checkout templates. The eight-event counter, fee split, funded rolling UTXOs, overlay synchronization, Merkle manifests, actual miner integration, confirmation tracking and reward payouts are proposed, not deployed. First test with synthetic data and two independent overlay nodes, verify funded testnet transactions and miner policy, then test duplicate claims, missing data, privacy, reorgs and payout conservation before real funds.
+The marketplace prepares eight unsigned local checkout templates per item at checkout, with the proposed fee split and an unsigned local Merkle manifest in the exported order receipt. Review order and Confirm order are logical template events, not separate UI clicks. Alternating rounding applies within a cart only; global cycle persistence is not implemented. Funded rolling UTXOs, overlay synchronization, actual miner integration, confirmation tracking and reward payouts remain proposed. First test with synthetic data and two independent overlay nodes, verify funded testnet transactions and miner policy, then test duplicate claims, missing data, privacy, reorgs and payout conservation before real funds.
 
 ## 6. Implementation stack
 
