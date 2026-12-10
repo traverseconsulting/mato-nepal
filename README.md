@@ -187,7 +187,7 @@ The rolling principal must be protected by enforceable authorization and recover
 
 The first implementation milestone is a browser-only click journal with fresh public keys and serialized OP_RETURN scripts. It is not a signed or funded transaction, does not broadcast, and does not move principal. Block-based fee resets, coinbase identification and actual settlement require a verified network integration.
 
-## 5.3 Six-transaction checkout protocol (proposed)
+## 5.3 Six-transaction checkout protocol (current prototype; superseded economic design)
 
 This supersedes the percentage-based checkout fee example and unlimited one-satoshi continuation for the checkout flow. Each item has six logical events: view item (59 sats), add to cart (29), name (14), shipping address (7), email (3), checkout (1). Total scheduled fees: 113 sats per item. At the sixth event initiate funding/settlement; do not continue at the floor. A new canonical block resets the network round; handling a checkout crossing that boundary remains to be implemented.
 
@@ -196,6 +196,74 @@ Each event has a fresh independent secp256k1 key and a separate serialized trans
 Field edits replace pending drafts; checkout prepares the six logical events per selected item, rather than recording every keystroke. Multi-item carts use independent sequences. A 5 BSV item requires 5.00000113 BSV for principal and scheduled fees, excluding funding and later fulfillment costs. The intended single funding request must fund a signed chain that forwards principal and fee reserve, broadcasts each transaction individually and ultimately locks principal under an authorized fulfillment contract. Miner acceptance at one satoshi is not guaranteed.
 
 Current milestone: local unsigned templates with placeholder inputs, encrypted customer fields, fresh keys, calculated template hashes and copy controls. No funded chain, block tracking, single funding QR, or actual broadcast is implemented. Existing seller QR requests cover principal only and must not be mistaken for settlement of this protocol.
+
+## 5.4 Eight-event fee cycles, overlay ledger and Teranode integration (proposed)
+
+This is the latest economic architecture and supersedes the earlier six-event, percentage-fee and block-reset proposals. Those sections describe historical designs and the current prototype, not the new protocol.
+
+### Economic cycle and fee allocation
+
+Each logical event creates a fresh independent secp256k1 key and a transaction. The combined fee budget for successive events is 128, 64, 32, 16, 8, 4, 2, 1 sats. At event eight the application closes the cycle; event nine starts at 128 sats regardless of block timing. Checkout initiates settlement; commercial fulfillment may span multiple cycles. Exact mapping of eight checkout events is not yet specified. The full principal is forwarded with separately funded fees.
+
+| Event | Combined sats | Miner allocation | Overlay allocation |
+|---|---:|---:|---:|
+| 1 | 128 | 64 | 64 |
+| 2 | 64 | 32 | 32 |
+| 3 | 32 | 16 | 16 |
+| 4 | 16 | 8 | 8 |
+| 5 | 8 | 4 | 4 |
+| 6 | 4 | 2 | 2 |
+| 7 | 2 | 1 | 1 |
+| 8 | 1 | 1 | 0 |
+| Total | 255 | 128 | 127 |
+
+Proposed rounding rule: alternate the final satoshi allocation in successive cycles, yielding 255 sats for each network per 16 events. This is accounting, not a promise that zero-fee or one-sat transactions will be relayed. Aggregate overlay allocations into spendable outputs or funded payment channels; do not create dust outputs for every event. Miner fees are input value minus output value and cannot be redirected from coinbase by application rules. Overlay rewards must be separately funded. A miner agreement or higher actual fee budget may be necessary; never broadcast below applicable policy without acceptance. Funding, payout and fulfillment overhead are excluded.
+
+At a hypothetical sustained 1,000,000 events/s, assuming one transaction per event and 600 seconds per block, 600 million transactions form 75 million cycles. Combined fees are 191.25 BSV, of which 95.625 BSV goes to miners and 95.625 BSV to overlay infrastructure under the proposed split. This is a scenario, not measured capacity or guaranteed revenue. Actual blocks vary in duration and inclusion; reconcile confirmed fees at each canonical block, carry pending events forward, and reverse orphaned confirmations on reorganization. The fee-cycle counter does not reset at a block boundary.
+
+### Public event ledger and private overlay ledger
+
+The overlay is a distributed application-specific view of Bitcoin transactions, not an alternative consensus chain. Public OP_RETURN events contain protocol version, event type and non-sensitive references or commitments. Name, shipping address and email are separate encrypted payloads using fresh ephemeral keys and seller-authorized decryption; preferably retain sensitive ciphertext off-chain and anchor randomized commitments on BSV. A private overlay ledger means restricted payload access, not a private blockchain or hidden public transaction metadata. Public events and proofs may be replicated openly; authorized parties replicate private records. Never publish plaintext customer data or secrets. Encryption does not eliminate metadata leakage or permanent ciphertext exposure.
+
+Independent overlay nodes discover peers, receive signed events, verify transaction structure, signatures, UTXO dependencies, application state transitions, fee accounting and deduplication, then index and relay accepted records. Nodes may use BSV overlay topic managers, lookup services, SHIP/SLAP discovery and GASP/BEEF synchronization where supported. Each node maintains its own local event, order, header, proof, fee and reward indexes; no shared writable file is required. Verify inclusion with Merkle paths against validated canonical headers; inclusion alone does not establish completeness, application validity or availability of private data. Reconcile missing events through peers and authenticated manifests. Authorized recipients verify decrypted payloads against commitments.
+
+### Application subtrees and rewards
+
+Overlay nodes can batch validated event IDs into deterministic Merkle trees, publish signed manifests containing ordered IDs, root, count, protocol version and round, and optionally anchor roots in BSV transactions. These application subtrees are distinct from native Teranode subtrees. The overlay submits individual funded Bitcoin transactions through supported ingress; miners independently validate and construct their own native subtrees. An application root does not guarantee inclusion of its leaves or entitle its creator to a native miner reward.
+
+The overlay share funds application validation, replication and availability. Proposed reward accounting credits only confirmed funded allocations and eligible nonduplicate validation receipts; settle the pool after the relevant canonical block with a confirmation policy and reorg handling. The distribution among overlay nodes, proof of useful work, Sybil resistance, payout authorization and custody are open design questions. A subtree manifest alone is not proof of useful work or entitlement. No claim of trustless automatic payout is made.
+
+### BSV Teranode architecture
+
+Teranode is BSV node software organized into specialized services. Transaction ingress feeds validation against Bitcoin rules and UTXO state; accepted transactions are grouped into native subtrees for ongoing peer propagation. Block templates reference those batches; mining supplies proof of work, and receiving nodes validate the resulting block and update chain state. Transaction/subtree storage and UTXO storage support the pipeline, while the Asset Server exposes data for external retrieval. Parallelizable services can scale independently; block assembly and blockchain state remain stateful coordination points. Native subtree sizes are configurable powers of two; the documented initial setting is 1,048,576 transaction IDs, not a fixed application batch size.
+
+```mermaid
+flowchart TD
+ A[MATŌ events and fresh keys] --> B[Fee cycle and funded transaction chain]
+ B --> C[Distributed overlay validation]
+ C --> D[Application Merkle manifests and private authorized records]
+ C --> E[Teranode Propagation]
+ E --> F[Validator and UTXO store]
+ F --> G[Block Assembly and native subtrees]
+ G --> H[Mining proof of work]
+ G --> I[Peer subtree validation]
+ H --> J[Block Validation]
+ I --> J
+ J --> K[Blockchain state and canonical headers]
+ K --> L[Asset Server and proof retrieval]
+ L --> C
+ K --> M[Confirmed fee reconciliation]
+ M --> N[Overlay reward pool payout]
+```
+
+Official architecture references (accessed 2026-12-10):
+- [Teranode architecture overview](https://bsv-blockchain.github.io/teranode/topics/architecture/teranode-overall-system-design/)
+- [Microservices overview](https://bsv-blockchain.github.io/teranode/topics/architecture/teranode-microservices-overview/)
+- [Native subtree data model](https://bsvblockchain.com/docs/nodes/teranode/topics/datamodel/subtree-data-model/)
+
+### Implementation boundary
+
+The marketplace still prepares six unsigned local checkout templates. The eight-event counter, fee split, funded rolling UTXOs, overlay synchronization, Merkle manifests, actual miner integration, confirmation tracking and reward payouts are proposed, not deployed. First test with synthetic data and two independent overlay nodes, verify funded testnet transactions and miner policy, then test duplicate claims, missing data, privacy, reorgs and payout conservation before real funds.
 
 ## 6. Implementation stack
 
