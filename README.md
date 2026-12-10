@@ -306,6 +306,55 @@ flowchart TD
 
 This is the intended architecture, not a deployed smart contract. The browser prototype now excludes product principal from the seller publication quote and excludes scheduled fees from the buyer checkout quote. The seller quote reserves the estimated byte-based native publication fee plus a matching overlay allocation, and splits the application click fees and one 255-sat lifecycle cycle between miners and overlay. This is a local estimate, not a funded reserve. Each new listing stores an unsigned single-use contract draft referencing its template Merkle root, seller key and price; its state remains awaiting-publication. It generates unsigned templates, a local product Merkle commitment and a testnet payment QR, with API-based confirmation polling for receipt activation. The QR does not yet reference the full manifest, and payment confirmation alone does not prove publication or contract creation. Implement seller-funded transaction construction, enforceable purchase locking, manifest retrieval, verified mining, fee sponsorship and node payout accounting before accepting real funds.
 
+## 5.6 Authenticated seller discovery and non-custodial ECDH payments (proposed)
+
+This extends section 5.5. MATŌ learns an authorized seller public key from the seller's publication-fee payment and associated wallet authorization, rather than asking the seller to enter an owner key. The seller pays publication and lifecycle fees; the buyer pays only the listed product principal (50 BSV in the example). MATŌ and its overlay nodes never need the seller's spending private key or custody of the sale proceeds.
+
+### Seller registration through publication
+
+1. Create a unique publication request committing to the listing ID, network, template Merkle root, price, fee amount and nonce.
+2. The seller's compatible wallet pays the fee QR. Retrieve the confirmed funding transaction and verify the expected output, amount, network and inclusion.
+3. For supported P2PKH inputs, extract the spending public key and validate it against the previous output and signature. Do not assume the first input identifies the seller: multiple inputs, custodial wallets and other script types require explicit wallet authorization.
+4. Require a seller signature over a domain-separated registration message binding the authorized compressed secp256k1 key, publication request, funding outpoint, listing ID, price and final signed-transaction Merkle root. The wallet must retain the corresponding private key and support payment discovery. If the funding key cannot be used safely, accept a separately authorized wallet receiving key with proof of possession and authenticated binding to the publication request.
+5. Overlay nodes independently validate and index this registration. Activate the locked listing only after the required publication transactions and enforceable contract state are confirmed. A fee payment alone is not proof of listing authorization or publication.
+
+### One-time receiving keys
+
+Let the seller's authorized private scalar be a and public key A = aG. For each purchase the buyer generates a fresh independent random scalar b and public key B = bG, using secp256k1. Both parties can compute the same ECDH point S = bA = aB.
+
+Derive a scalar t from a domain-separated hash of the canonical shared point encoding and an unambiguous context including protocol version, network, listing ID, final product root, order nonce, A and B. Specify canonical serialization and hash-to-scalar rules in the protocol; reject invalid points, zero scalars and infinity, and regenerate the ephemeral key when necessary.
+
+- Buyer computes the one-time receiving public key P = A + tG and its BSV P2PKH address.
+- Seller computes the corresponding private key p = (a + t) mod n, where n is the secp256k1 group order.
+- Buyer announces B and the derivation context through an authenticated payment announcement available to the seller. The seller can discover and derive the payment key later without being online during purchase.
+- Buyer pays the full listed principal to P. Seller-funded fee inputs cover native miner fees and separate overlay allocations under section 5.5.
+
+Neither party discloses its private scalar or shared secret. The buyer cannot derive p from its own secret and A. MATŌ can index A, B, payment references and public output scripts but cannot derive S or p from public keys alone. A compatible seller wallet must preserve the authorized key and discover announcements, including after backup restoration. Avoid private keys in QR codes, logs, public OP_RETURN or platform storage.
+
+### Contract validation and privacy
+
+The listing contract commits to the authorized seller key, final product root, price and single-use state. A purchase must atomically consume that state and enforce the correct payment output and amount. Ordinary ECDH does not let a public validator independently verify that P was derived from A and B: that relationship depends on a secret. Design and test an enforceable authorization or cryptographic proof mechanism (for example seller-signed receiving-key authorization or a suitable proof of correct derivation) before claiming autonomous offline contract unlocking. A seller signature at purchase time would change the offline requirement; resolving this is an explicit protocol design task. Prevent replay, substitution of payment keys, duplicate sales and unauthorized state transitions.
+
+One-time keys provide key-level unlinkability against observers without the shared secret, not anonymity. Public announcements, listing references, amounts, timing and transaction graph analysis may link purchases. Keep customer names, shipping addresses and email encrypted or off-chain; never publish them as clear text. Wallet recovery, key compromise, revocation, cancellation and reorganization handling must be specified. Avoid reuse of the buyer ephemeral key across orders.
+
+```mermaid
+flowchart TD
+ S[Seller wallet pays publication fee] --> V[Verify funding and signed seller registration]
+ V --> L[Locked listing with authorized public key A]
+ L --> B[Buyer generates fresh key B]
+ B --> E[Buyer derives shared secret and one-time public key P]
+ E --> T[Purchase payment and public key announcement]
+ T --> C[Validate contract spend and mined payment]
+ C --> R[Seller wallet discovers B and derives private spending key]
+ C --> U[Listing marked purchased]
+ V --> F[Seller-funded miner and overlay fees]
+ F --> N[Eligible overlay node operators]
+```
+
+### Implementation boundary
+
+The marketplace hides the manual recovery and owner public key controls, but still generates internal browser keys. The authenticated wallet registration, ECDH payment derivation, wallet discovery, enforceable purchase contract, funded fee sponsorship and network broadcasting are not implemented. A conventional payment QR does not establish seller authorization by itself. Test with compatible non-custodial testnet wallets, deterministic cryptographic vectors, multiple-input and malicious-key cases, offline recovery and independent overlay nodes before using real funds.
+
 ## 6. Implementation stack
 
 | Component | Current implementation |
