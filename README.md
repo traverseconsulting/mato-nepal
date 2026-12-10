@@ -107,7 +107,7 @@ A platform xpub or wallet integration could supply fresh publication addresses w
 
 ## 5.1 Progressive Fee Halving Settlement Protocol (proposed)
 
-A purchase opens an outstanding settlement obligation. For example, a 5 BSV purchase starts with a proposed fee of 0.5 BSV (10% of the purchase price). Each subsequent qualifying transaction against the same unsettled obligation halves the previous fee, rounded down to whole satoshis, with a minimum of one satoshi. This is a proposed application-level fee schedule, not a change to Bitcoin consensus or a guaranteed miner quote.
+A purchase opens an outstanding settlement obligation. For example, a 5 BSV purchase starts with a proposed fee of 0.5 BSV (10% of the purchase price). Each subsequent qualifying transaction within the same block-aligned settlement round halves the previous fee, rounded down to whole satoshis, with a minimum of one satoshi. This is a proposed application-level fee schedule, not a change to Bitcoin consensus or a guaranteed miner quote.
 
 ### Fee schedule
 
@@ -128,7 +128,7 @@ F(n+1) = max(1, floor(F(n) / 2))
 | 25 | 0.00000002 | 2 |
 | 26 onward | 0.00000001 | 1 |
 
-The geometric portion approaches 1 BSV before integer rounding and the minimum fee. The first 26 fees sum to 99,999,988 sats; one million transactions cost 100,999,962 sats (1.00999962 BSV) in scheduled fees, plus the 5 BSV purchase principal and any separate network costs. After the floor is reached, every additional event adds one satoshi; total fees are not capped at 1 BSV. This illustrates declining marginal cost, not demonstrated network throughput.
+The geometric portion approaches 1 BSV before integer rounding and the minimum fee. The first 26 fees sum to 99,999,988 sats; one million transactions in one round cost 100,999,962 sats (1.00999962 BSV) in scheduled fees, plus the 5 BSV purchase principal and any separate network costs. After the floor is reached, every additional event adds one satoshi; total fees are not capped at 1 BSV. This illustrates declining marginal cost, not demonstrated network throughput.
 
 ### Block-aligned settlement
 
@@ -141,10 +141,11 @@ flowchart TD
     E -->|No| B
     E -->|Yes| F[Close obligation]
     D --> G[BSV block confirmation and reconciliation]
-    G --> H[Account for confirmed fees and payments]
+    G --> H[Settle confirmed transaction fees and payments]
+    H --> I[Reset fee schedule for next block round]
 ```
 
-Reconcile confirmed transactions and collected fees at each BSV block, approximately every ten minutes on average, not a fixed ten-minute deadline. The proposed interpretation is that the fee sequence continues until full payment, rather than resetting at each block; this reset rule requires confirmation. Partial principal payments reduce the outstanding purchase balance if that settlement model is adopted. Each event must bind to a unique obligation ID, sequence number, previous state and authorized payment; retries must not advance the sequence twice. Canonical confirmed state and reorganization handling are required.
+Reconcile confirmed transactions and collected fees at each BSV block, approximately every ten minutes on average, not a fixed ten-minute deadline. The fee sequence resets at each new canonical BSV block, even if the purchase principal remains outstanding. Each round must settle its transaction-level fees independently of the outstanding purchase balance. Bitcoin originally awarded a 50 BTC block subsidy to the successful miner, in addition to included transaction fees. The proposed schedule seeks fair miner compensation through transaction fees as subsidies decline. Actual miner fees must be funded in each transaction and are collected by the miner through the block coinbase; a later application reconciliation cannot retroactively pay an unfunded miner fee. Unconfirmed transactions require explicit carryover or expiry rules. Partial principal payments reduce the outstanding purchase balance if that settlement model is adopted. Each event must bind to a unique obligation ID, sequence number, previous state and authorized payment; retries must not advance the sequence twice. Canonical confirmed state and reorganization handling are required.
 
 ### Miner fees and infrastructure rewards
 
@@ -153,7 +154,7 @@ Separate the seller principal, application-level progressive fee and actual mine
 ### Implementation and open questions
 
 - Define funded UTXOs or enforceable payment commitments securing the unpaid principal and fees; do not permit unlimited unfunded obligations.
-- Define partial payment accounting, sequence reset, expiry, cancellation, concurrent event ordering and settlement authorization.
+- Define partial payment accounting, block-boundary sequence reset, expiry, cancellation, concurrent event ordering and settlement authorization.
 - Test miner acceptance, transaction size, dependency limits, throughput and actual costs on testnet. Millions of transactions within a block interval are a design goal, not a verified capability.
 - Prevent duplicate claims, replay, artificial fee-decay events and unpaid fees; determine whether cheap later events justify the initial fee.
 - Keep customer names, shipping addresses and emails off public transaction data.
