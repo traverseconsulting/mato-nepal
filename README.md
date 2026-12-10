@@ -355,6 +355,49 @@ flowchart TD
 
 The marketplace hides the manual recovery and owner public key controls, but still generates internal browser keys. The authenticated wallet registration, ECDH payment derivation, wallet discovery, enforceable purchase contract, funded fee sponsorship and network broadcasting are not implemented. A conventional payment QR does not establish seller authorization by itself. Test with compatible non-custodial testnet wallets, deterministic cryptographic vectors, multiple-input and malicious-key cases, offline recovery and independent overlay nodes before using real funds.
 
+## 5.7 Single-QR multi-seller checkout (proposed)
+
+Extend sections 5.5 and 5.6 to support a shopping cart containing products from independent sellers. One checkout produces one structured payment request, one buyer authorization and, where all contract and funding conditions can be satisfied, one atomic multi-output BSV settlement transaction. MATŌ does not receive or redistribute the purchase principal.
+
+### Payment request and settlement
+
+For each listing, verify its confirmed publication commitment, authorized seller key, price and unspent contract state. Generate an independent buyer ephemeral key and derive a one-time seller receiving public key using the ECDH method in section 5.6. Include the associated payment announcement and enforceable receiving-key authorization or proof. Do not reuse ephemeral keys across listings.
+
+The QR references an authenticated, immutable, retrievable payment manifest rather than a conventional single-address Bitcoin URI. The manifest includes protocol version, network, order ID, nonce, expiry, total principal in integer satoshis, ordered listing IDs and final product Merkle roots, contract outpoints, seller payment scripts and amounts, ephemeral public keys and derivation contexts, seller-funded fee reserve references, and required authorization rules. Bind the request to a cryptographic digest and validate all fields before signing. Never include customer private information, private keys or ECDH shared secrets in the QR.
+
+A compatible wallet retrieves and verifies the manifest, presents the total and individual outputs to the buyer, constructs the transaction with the necessary buyer and authorized seller-funded inputs, and obtains all required signatures. Validate input ownership, contract conditions, output scripts and amounts, fee sufficiency, change, expiry and replay protection. Broadcast only a fully valid transaction. A conventional single-address QR or ordinary wallet without this protocol cannot perform the consolidated checkout.
+
+| Example output | Amount |
+| --- | ---: |
+| Seller A — Clay Steamer Set | 5 BSV |
+| Seller B — Donabe | 5 BSV |
+| Seller C — Clay Cooking Pot | 5 BSV |
+| Total buyer product principal | 15 BSV |
+
+The example assumes three distinct sellers and illustrative prices. Each listing receives its own derived output even if multiple listings belong to the same seller. Buyer change, seller reserve change and overlay outputs may also be required. Native miner fees are the difference between total inputs and outputs; overlay allocations are separate funded outputs or enforceable aggregated obligations. The seller-funded fee model and eight-event application schedule remain unchanged. The buyer contributes exactly the product principal only when the required seller fee sponsorship is available; otherwise do not silently charge the buyer additional marketplace fees.
+
+```mermaid
+flowchart TD
+ C[Cart with multiple sellers] --> M[Authenticated payment manifest]
+ M --> Q[Single payment QR]
+ Q --> W[Compatible buyer wallet validates and authorizes]
+ W --> T[Atomic multi-input multi-output BSV transaction]
+ T --> A[Seller A one-time output: 5 BSV]
+ T --> B[Seller B one-time output: 5 BSV]
+ T --> D[Seller C one-time output: 5 BSV]
+ T --> O[Seller-funded overlay allocation]
+ T --> F[Native miner fee]
+ T --> V[Confirmed contract spends and overlay reconciliation]
+```
+
+### Atomicity and confirmation
+
+All selected listing states must be consumed and all required seller outputs created in the same valid transaction for atomic checkout. If a listing has already sold, a reserve is insufficient, a signature is missing or an authorization fails, reject the entire proposed settlement and regenerate the request only after explicit buyer review. The wallet and overlay nodes must validate the transaction and reconcile its confirmation against the canonical chain; handle reorganizations and avoid marking a listing sold based on QR generation alone. A receipt records the final settlement TXID, output indices, amounts, listing references, final product roots, payment announcements and confirmed fee allocations.
+
+### Implementation boundary
+
+The current browser prototype generates separate testnet QR previews for individual cart items from listed public keys. It does not yet implement authenticated seller key discovery, ECDH receiving addresses, consolidated manifest retrieval, seller reserve spending, atomic contract settlement or compatible wallet signing. The single-QR multi-seller protocol is the target architecture, not a live payment capability. Resolve the public verification of ECDH-derived outputs and contract authorization described in section 5.6 before accepting real funds.
+
 ## 6. Implementation stack
 
 | Component | Current implementation |
