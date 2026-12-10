@@ -187,6 +187,16 @@ The rolling principal must be protected by enforceable authorization and recover
 
 The first implementation milestone is a browser-only click journal with fresh public keys and serialized OP_RETURN scripts. It is not a signed or funded transaction, does not broadcast, and does not move principal. Block-based fee resets, coinbase identification and actual settlement require a verified network integration.
 
+## 5.3 Six-transaction checkout protocol (proposed)
+
+This supersedes the percentage-based checkout fee example and unlimited one-satoshi continuation for the checkout flow. Each item has six logical events: view item (59 sats), add to cart (29), name (14), shipping address (7), email (3), checkout (1). Total scheduled fees: 113 sats per item. At the sixth event initiate funding/settlement; do not continue at the floor. A new canonical block resets the network round; handling a checkout crossing that boundary remains to be implemented.
+
+Each event has a fresh independent secp256k1 key and a separate serialized transaction template. Public labels are clear text; name, address and email use separate encrypted OP_RETURN payloads. Use ephemeral ECDH with the intended seller public key, HKDF-SHA256 and AES-256-GCM with random salt and nonce and authenticated item/event context. The chain is public; encryption protects payload contents, not metadata. Seller key ownership and recovery must be verified before real use. Never publish plaintext customer information or private keys.
+
+Field edits replace pending drafts; checkout prepares the six logical events per selected item, rather than recording every keystroke. Multi-item carts use independent sequences. A 5 BSV item requires 5.00000113 BSV for principal and scheduled fees, excluding funding and later fulfillment costs. The intended single funding request must fund a signed chain that forwards principal and fee reserve, broadcasts each transaction individually and ultimately locks principal under an authorized fulfillment contract. Miner acceptance at one satoshi is not guaranteed.
+
+Current milestone: local unsigned templates with placeholder inputs, encrypted customer fields, fresh keys, calculated template hashes and copy controls. No funded chain, block tracking, single funding QR, or actual broadcast is implemented. Existing seller QR requests cover principal only and must not be mistaken for settlement of this protocol.
+
 ## 6. Implementation stack
 
 | Component | Current implementation |
