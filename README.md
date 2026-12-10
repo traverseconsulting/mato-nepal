@@ -162,6 +162,31 @@ Separate the seller principal, application-level progressive fee and actual mine
 
 No progressive fee calculation, funded settlement contract, network broadcast or reward distribution is implemented by this documentation change.
 
+## 5.2 Event-driven rolling UTXO settlement (proposed)
+
+Every application button activation is a new event with a fresh independent secp256k1 key pair and a clear-text OP_FALSE OP_RETURN containing the public button label. Never include customer names, shipping addresses, email, secrets or arbitrary form values. The order lifecycle carries the full 5 BSV principal from one spendable output to the next, using separate funded inputs for fees. The final authorized receipt event releases the principal to the seller. Before checkout, clicks require independent fee funding and cannot spend a nonexistent purchase UTXO.
+
+Each canonical BSV block begins a new fee round (approximately ten minutes on average). For a 5 BSV obligation the initial scheduled fee is 0.5 BSV; subsequent events halve to a one-satoshi floor. The geometric portion approaches another 0.5 BSV, but fees beyond the floor accumulate without bound. This creates an intended incentive for timely peer-to-peer settlement, not a guaranteed economic outcome.
+
+```mermaid
+flowchart LR
+ A[Funded order UTXO] --> B[Click: OP_RETURN label]
+ B --> C[Fresh key and 5 BSV successor output]
+ C --> D[Next authorized event]
+ D --> B
+ C --> E[Customer receipt and seller settlement]
+ B --> F[Propagation and miner validation]
+ F --> G[Canonical block and fee reset]
+```
+
+Native miner fees are input value minus output value and are collected by the miner that includes the transaction. The latest confirmed coinbase transaction may expose a payout script or public key identifier; it need not contain a public key, may have multiple outputs, and does not identify the next miner. Explicit payments to a previous miner are separate from native fees and require an agreed incentive policy. Do not infer a receiving key from arbitrary coinbase data.
+
+Teranode integration is intended to submit funded, signed transactions through supported propagation interfaces; miners construct their own subtrees. Millions of events/subtrees are a scaling objective, not measured capacity. Sequential spending creates dependency chains and potential contention; independent orders can progress in parallel. Verify miner policy, dependency handling, funding, canonical block tracking and reorg recovery.
+
+The rolling principal must be protected by enforceable authorization and recovery rules, not merely transferred to discarded random private keys. Define buyer/seller authorization, key custody, delivery disputes, timeout/refund, double-spend protection and fee funding before using real funds. A button label is an event assertion, not proof of delivery.
+
+The first implementation milestone is a browser-only click journal with fresh public keys and serialized OP_RETURN scripts. It is not a signed or funded transaction, does not broadcast, and does not move principal. Block-based fee resets, coinbase identification and actual settlement require a verified network integration.
+
 ## 6. Implementation stack
 
 | Component | Current implementation |
