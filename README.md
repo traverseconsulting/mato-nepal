@@ -199,7 +199,7 @@ Current milestone: local unsigned templates with placeholder inputs, encrypted c
 
 ## 5.4 Eight-event fee cycles, overlay ledger and Teranode integration (proposed)
 
-This is the latest economic architecture and supersedes the earlier six-event, percentage-fee and block-reset proposals. Those sections describe historical designs and the current prototype, not the new protocol.
+This is an earlier economic architecture, superseded where inconsistent by section 5.5, and supersedes the earlier six-event, percentage-fee and block-reset proposals. Those sections describe historical designs and the current prototype, not the new protocol.
 
 ### Economic cycle and fee allocation
 
@@ -264,6 +264,47 @@ Official architecture references (accessed 2026-12-10):
 ### Implementation boundary
 
 The marketplace prepares eight unsigned local checkout templates per item at checkout, with the proposed fee split and an unsigned local Merkle manifest in the exported order receipt. Review order and Confirm order are logical template events, not separate UI clicks. Alternating rounding applies within a cart only; global cycle persistence is not implemented. Funded rolling UTXOs, overlay synchronization, actual miner integration, confirmation tracking and reward payouts remain proposed. First test with synthetic data and two independent overlay nodes, verify funded testnet transactions and miner policy, then test duplicate claims, missing data, privacy, reorgs and payout conservation before real funds.
+
+## 5.5 Seller-funded publication contract and distributed platform fees (latest proposed architecture)
+
+This section supersedes earlier economic assumptions that the buyer funds application click fees or that purchase principal is forwarded before purchase. The example product price is 50 BSV; actual prices remain listing-specific.
+
+### Publication and purchase
+
+The seller publishes independent public Bitcoin transactions for photographs (up to eight), item name, description and price. Public text is clear-text OP_FALSE OP_RETURN; photographs are binary payloads. Build a photograph subtree, then combine its root with the other transaction hashes using double SHA-256 into a higher-level application Merkle tree. Preserve ordered leaves, subtree structure and proofs. The payment request references the publication manifest and its commitment; the root alone cannot recover the data. Recalculate the final root from funded, signed transaction IDs.
+
+The seller funds the publication and the applicable lifecycle fee reserve. After the required publication transactions and contract are confirmed, the listing is locked under a proposed purchase contract committing to the listing ID, final product root, seller payment script, price (5,000,000,000 sats in the 50 BSV example), and authorization rules. The buyer pays exactly the listed product price, with no additional MATŌ overlay or publication fee. A valid purchase spends the listing's single-use contract state and pays the full 50 BSV to the seller, with the seller-funded reserve covering the required network and overlay fees. A payment to an unrelated address or a QR scan does not unlock the contract. Define atomic spend conditions, buyer authorization, cancellation, refund, inventory and delivery/dispute rules before deployment. The seller need not deposit the 50 BSV product principal merely to list an item; the buyer supplies it at purchase. Ordinary external wallet funding transactions may still incur wallet/network fees unless sponsored.
+
+### Fee allocation and node economics
+
+Let F be the combined scheduled fee budget, separate from the product price. Allocate approximately F/2 to BSV miners and F/2 to the MATŌ overlay platform, funded by the seller. The existing eight-event schedule remains 128, 64, 32, 16, 8, 4, 2, 1 sats, then resets to 128; alternate the odd final satoshi across cycles as described in section 5.4. Byte-based publication costs and actual miner acceptance must be accounted for separately when quoting the seller reserve. The aggregate seller quote is not a single native fee for independent transactions.
+
+| Flow | Payer | Recipient |
+| --- | --- | --- |
+| Product price: 50 BSV | Buyer | Seller |
+| BSV miner allocation | Seller | Miner including the transaction, via native input-minus-output fees |
+| Overlay allocation | Seller | MATŌ platform reward pool |
+
+For example, a combined 256-sat fee budget allocates 128 sats to miners and 128 sats to the overlay; the buyer pays 50 BSV and the seller receives 50 BSV gross sale proceeds, having separately funded the 256 sats. The example is illustrative, not a miner fee quote. Actual miner fees may exceed the scheduled allocation; require a sufficient seller reserve or a supported miner agreement. Overlay fees are separate spendable outputs or aggregated funded obligations, not a diversion of native miner fees.
+
+As the application scales, the overlay pool is distributed among eligible MATŌ node operators that validate, index, replicate and serve application data and proofs. Reconcile funded allocations against canonical blocks (approximately ten minutes on average), deduplicate eligible work, and reverse orphaned credits on reorganization. The allocation formula, eligibility, proof of useful work, Sybil resistance, payout cadence and authorization remain open; equal division among nodes is not assumed. Native BSV consensus remains independent of the application reward mechanism.
+
+```mermaid
+flowchart TD
+ S[Seller publishes and funds fee reserve] --> P[Independent public transactions and product Merkle root]
+ P --> L[Confirmed locked listing contract]
+ L --> B[Buyer pays 50 BSV]
+ B --> U[Authorized purchase unlocks listing]
+ U --> R[Seller receives 50 BSV]
+ S --> F[Combined fee budget]
+ F --> M[BSV native miner fees]
+ F --> O[Overlay platform pool]
+ O --> N[Eligible MATŌ node operators]
+```
+
+### Implementation boundary
+
+This is the intended architecture, not a deployed smart contract. The browser prototype still includes product price in the seller publication quote and scheduled fees in the buyer checkout quote; these must be changed to match this section. It generates unsigned templates, a local product Merkle commitment and a testnet payment QR, with API-based confirmation polling for receipt activation. The QR does not yet reference the full manifest, and payment confirmation alone does not prove publication or contract creation. Implement seller-funded transaction construction, enforceable purchase locking, manifest retrieval, verified mining, fee sponsorship and node payout accounting before accepting real funds.
 
 ## 6. Implementation stack
 
